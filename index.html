@@ -433,7 +433,7 @@ html.mobile .pc-hint{display:none;}
         <h2>まんまるチェイン</h2>
         <p class="pc-hint">← → 移動 / ↑・X 右回転 / Z 左回転<br>↓ ゆっくり落とす / Space 一気に落とす</p>
         <p class="touch-hint">左右スワイプで移動・タップで回転<br>下に押さえたままでゆっくり落とす<br>⤓ ボタンで一気に落とす</p>
-        <p class="rule-hint">2×2でくっつくと<b>大まんまる</b>に合体！<br>5つ目がとなりに来ると消えて、まわりをぽよんと弾くよ<br>30秒ほうっておくと<b>石</b>に…（くっつけるとごきげん回復・石は大まんまるで壊せる）</p>
+        <p class="rule-hint">2×2でくっつくと<b>大まんまる</b>に合体！<br>5つ目がとなりに来ると消えて、まわりをぽよんと弾くよ<br>40秒ほうっておくと<b>石</b>に…（くっつけるとごきげん回復・石は大まんまるで壊せる）</p>
         <button class="primary" id="startBtn">はじめる</button>
       </div>
       <div class="overlay" id="overOverlay" hidden>
@@ -517,8 +517,8 @@ var BIG_EYE_Y = 0.946; // 大まんまるの目の高さ（2×2の上端から�
 
 // ---------- ごきげん度 ----------
 var SMILE_MS = 20000; // 20秒で にこにこ → ふつう
-var GRUMPY_MS = 25000; // 25秒で ふつう → ぶすっ
-var STONE_MS = 30000; // 30秒で石になる
+var GRUMPY_MS = 30000; // 30秒で ふつう → ぶすっ
+var STONE_MS = 40000; // 40秒で石になる
 var WARN_MS = 3000;   // 石になる直前のぷるぷる
 var gclock = 0;       // ゲーム内の時計（ms）
 function ageOf(cell){ return gclock - (cell.t0 || 0); }
@@ -1235,7 +1235,7 @@ function finishPop(){
   startResolvePass();
 }
 
-// 置いてから30秒たったスライムは石になる（色のつながりが切れる）。大まんまるは石にならない
+// 置いてから40秒たったスライムは石になる（色のつながりが切れる）。大まんまるは石にならない
 function petrify(){
   var now = performance.now(), any = false;
   for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
