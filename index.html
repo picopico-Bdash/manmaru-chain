@@ -516,14 +516,15 @@ var BIG_FACE = 1.7;   // 大まんまるの顔の大きさ（render_extras.py �
 var BIG_EYE_Y = 0.946; // 大まんまるの目の高さ（2×2の上端からのマス数）
 
 // ---------- ごきげん度 ----------
-var MOOD_MS = 10000;  // 10秒ごとに にこにこ → ふつう → ぶすっ
+var SMILE_MS = 20000; // 20秒で にこにこ → ふつう
+var GRUMPY_MS = 25000; // 25秒で ふつう → ぶすっ
 var STONE_MS = 30000; // 30秒で石になる
 var WARN_MS = 3000;   // 石になる直前のぷるぷる
 var gclock = 0;       // ゲーム内の時計（ms）
 function ageOf(cell){ return gclock - (cell.t0 || 0); }
 function moodOf(cell){
   var a = ageOf(cell);
-  return a < MOOD_MS ? 0 : a < MOOD_MS*2 ? 1 : 2;
+  return a < SMILE_MS ? 0 : a < GRUMPY_MS ? 1 : 2;
 }
 
 // 顔を描く。(fx, fy)=両目のまん中, u=1マスぶんの大きさ(px)×顔の倍率, sx/sy=変形
