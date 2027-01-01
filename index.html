@@ -1,26 +1,82 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<!-- PP-NOSELECT:BEGIN 長押しの文字選択・コピーメニュー・画像メニューを止める -->
+<!-- PP-NOSELECT:BEGIN スマホのルーペ（拡大鏡）・画面拡大・文字選択・長押しメニューを止める（全ゲーム共通） -->
 <style>
-html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-img,canvas,svg{-webkit-user-drag:none;-webkit-touch-callout:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
+img,canvas,svg{-webkit-user-drag:none}
 input,textarea,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </style>
 <script>
 (function(){
-  var ok=function(t){return t&&t.closest&&t.closest('input,textarea,[contenteditable]')};
-  var lastTouch=0;
+  var opt={capture:true,passive:false};
+  var hit=function(t,s){return t&&t.closest&&t.closest(s)};
+  var editable=function(t){return hit(t,'input,textarea,[contenteditable]')};
+  // 標準のタップ動作が必要な部品には手を出さない
+  var native=function(t){return hit(t,'input,textarea,select,label,a[href],summary,audio,video,[contenteditable]')};
+  var stop=function(e){if(e.cancelable)e.preventDefault()};
+  var lastTouch=0,lastTap=null,taps={};
+  // 指でスクロールできる場所か（touch-action:none の盤面などは対象外）
+  var scrollable=function(t){
+    for(var el=t;el&&el.nodeType===1&&el!==document.body&&el!==document.documentElement;el=el.parentElement){
+      var s=getComputedStyle(el);
+      if(s.touchAction==='none')return false;
+      if(/auto|scroll/.test(s.overflowY)&&el.scrollHeight>el.clientHeight+1)return true;
+      if(/auto|scroll/.test(s.overflowX)&&el.scrollWidth>el.clientWidth+1)return true;
+    }
+    var b=getComputedStyle(document.body),h=getComputedStyle(document.documentElement);
+    if(b.touchAction==='none'||h.touchAction==='none'||/hidden|clip/.test(b.overflowY+h.overflowY))return false;
+    return document.documentElement.scrollHeight>innerHeight+1;
+  };
   addEventListener('touchstart',function(){lastTouch=Date.now()},{capture:true,passive:true});
   addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse')lastTouch=Date.now()},true);
+  // iOS のルーペは touchstart を止めないと消えない。止めると click も来なくなるので、タップなら touchend で click を送る。
+  // スクロールできる場所では、ダブルタップの2回目だけを止める
+  addEventListener('touchstart',function(e){
+    var p=e.changedTouches[0],t=e.target;
+    if(e.defaultPrevented||native(t))return;
+    var twice=lastTap&&Date.now()-lastTap.at<350&&Math.abs(p.clientX-lastTap.x)<40&&Math.abs(p.clientY-lastTap.y)<40;
+    var block=e.cancelable&&(e.touches.length>1||twice||!scrollable(t));
+    for(var i=0;i<e.changedTouches.length;i++){
+      p=e.changedTouches[i];
+      taps[p.identifier]={t:p.target,x:p.clientX,y:p.clientY,moved:false,block:block};
+    }
+    // 2本指はタップ扱いにしない（ピンチでの誤クリック防止。ブラウザ標準と同じ）
+    if(e.touches.length>1)for(var k in taps)taps[k].moved=true;
+    if(block)e.preventDefault();
+  },{passive:false});
+  addEventListener('touchmove',function(e){
+    for(var i=0;i<e.changedTouches.length;i++){
+      var p=e.changedTouches[i],s=taps[p.identifier];
+      if(s&&(Math.abs(p.clientX-s.x)>10||Math.abs(p.clientY-s.y)>10))s.moved=true;
+    }
+    if(e.touches.length>1)stop(e); // ピンチ拡大
+  },opt);
+  addEventListener('touchend',function(e){
+    for(var i=0;i<e.changedTouches.length;i++){
+      var p=e.changedTouches[i],s=taps[p.identifier];
+      delete taps[p.identifier];
+      if(!s||s.moved)continue;
+      lastTap={at:Date.now(),x:p.clientX,y:p.clientY};
+      // ゲーム側が touchend を処理済みなら click は送らない
+      if(!s.block||e.defaultPrevented||!s.t.isConnected||hit(s.t,':disabled'))continue;
+      s.t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,detail:1,clientX:p.clientX,clientY:p.clientY,screenX:p.screenX,screenY:p.screenY}));
+    }
+  },{passive:false});
+  addEventListener('touchcancel',function(e){
+    for(var i=0;i<e.changedTouches.length;i++)delete taps[e.changedTouches[i].identifier];
+  },true);
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){addEventListener(n,stop,opt)});
+  addEventListener('dblclick',function(e){if(Date.now()-lastTouch<1500&&!editable(e.target))stop(e)},true);
   // タッチの長押しで出るメニューだけ止める（PCの右クリックはそのまま）
-  addEventListener('contextmenu',function(e){if(Date.now()-lastTouch<1500&&!ok(e.target))e.preventDefault()},true);
-  addEventListener('selectstart',function(e){if(!ok(e.target))e.preventDefault()},true);
+  addEventListener('contextmenu',function(e){if(Date.now()-lastTouch<1500&&!editable(e.target))stop(e)},true);
+  addEventListener('selectstart',function(e){if(!editable(e.target))stop(e)},true);
 })();
 </script>
 <!-- PP-NOSELECT:END -->
 <!-- PP-NOZOOM:BEGIN ゲーム操作で画面が拡大したり、ルーペ（虫めがね）が出たりしないようにする -->
 <style>
 /* ダブルタップ拡大なし（スクロールはOK）。盤面の touch-action:none はこれより優先 */
-html,body,*{touch-action:manipulation}
+html,body,*{touch-action:pan-x pan-y}
 /* スマホ表示はスクロールしない1画面なので、ブラウザのタッチ動作（拡大・スクロール）をすべて止める */
 html.mobile,html.mobile body,html.mobile *{touch-action:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
